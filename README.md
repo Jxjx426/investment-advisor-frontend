@@ -1,19 +1,96 @@
-# My Investment Tracker frontend
+# Investment Tracker — Frontend
 
-Phase 2 of the existing React/Vite application rebuild. See [the backend guide](../Backend/README.md) for accounting rules, setup, current price coverage and remaining phases. Current work is on `rebuild/phase-2-records`.
+> A personal portfolio dashboard for US and Malaysian stocks, with separate owner views, cash tracking and stock research.
 
-Phase 2 adds exchanges, owner cash transfers, explicit dividend withholding, later tax payments, splits and opening balances to the existing Add/Edit dialog. Cash -> Ledger shows both legs of exchanges and incoming owner transfers; Cash -> Reconcile compares Mine + Dad with manually entered Moomoo balances and shares. Reconciliation has its own combined scope and does not inherit the selected owner filter. Unknown broker quantities are blank; omitted holdings become zero only when the user explicitly marks the broker list complete. All new record fields round-trip through CSV and reviewed JSON imports.
+[Live app](https://investment-advisor-frontend-one.vercel.app/) · [Backend repository](https://github.com/Jxjx426/investment-advisor-backend)
 
-```powershell
+## Product Showcase
+
+### Your portfolio, at a glance
+
+Switch between Mine, Dad and All to see holdings, allocation and fee-aware profit/loss.
+
+![Investment Tracker demo dashboard with portfolio totals, an allocation donut and profit/loss chart](docs/screenshots/dashboard.jpg)
+
+<details>
+<summary>Explore transaction management</summary>
+
+### Keep the history behind every holding
+
+Review trades, correct records, inspect audit history, or import and export transactions.
+
+![Investment Tracker demo trade history showing purchases, a partial sale and transaction actions](docs/screenshots/trades.jpg)
+
+</details>
+
+*Screenshots use the isolated local demo with fictional records and sample prices. The live app requires a private account.*
+
+## Key Features
+
+- **Portfolio:** allocation donut, profit/loss bars, open and closed holdings, and independent owner views.
+- **Transactions:** buys, sells, dividends, fees, taxes, currency exchanges, owner transfers, splits and opening balances.
+- **Cash:** separate MYR/USD ledgers and manual reconciliation against brokerage balances.
+- **Research:** daily price charts, headlines, keyword-based headline tone and on-demand Gemini summaries.
+- **Records:** reviewed CSV/TSV/JSON imports, CSV exports, account records download and correction history.
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    User[Browser] --> UI["React + Recharts<br/>Vercel"]
+    UI -->|"/api · JWT"| API["Express API<br/>Render"]
+    API --> DB[("PostgreSQL<br/>Supabase")]
+    API --> Market["Finnhub + Twelve Data"]
+    API --> AI[Google Gemini]
+```
+
+The backend owns ledger calculations and record storage. The frontend displays API results and keeps the sign-in token in browser localStorage. Database credentials and provider keys stay on the server. Vite proxies `/api` locally; Vercel forwards the same path to Render in production.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| React 19 | Application UI and state |
+| Vite 8 | Development server and production build |
+| Recharts 3 | Portfolio and price charts |
+| CSS | Responsive desktop and mobile layouts |
+| Node.js 24 + npm | Tooling and tests |
+
+## Run Locally
+
+Start the [backend demo](https://github.com/Jxjx426/investment-advisor-backend#run-locally) on port `3000`, then:
+
+```bash
+git clone https://github.com/Jxjx426/investment-advisor-frontend.git
+cd investment-advisor-frontend
+npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-For your imported records, run `npm run preview` from `C:\Investment-advisor\Backend`; it starts the private local backend and the development page at http://127.0.0.1:5173. Keep that terminal running.
+Open [127.0.0.1:5173](http://127.0.0.1:5173). Demo sign-in: `demo@local.test` / `local-preview-only`. The disposable demo includes sample holdings and prices; live Research needs a configured backend with provider keys.
 
-To view the production build locally, run `npm run preview` in the frontend as well, then open http://localhost:4173. This command rebuilds first so it cannot silently serve an old bundle. It still needs the local backend on port 3000. Both development and local preview send `/api` to that backend; Vercel uses the `/api` rewrite in `vercel.json` to reach Render. `VITE_API_BASE_URL` can explicitly override this before building. Local and cloud accounts are separate. The rebuilt application has not been deployed by this task.
+No frontend environment variables are required for the default setup. To use a different API, set `VITE_API_BASE_URL` before building; see [.env.example](.env.example). Never put secrets in a `VITE_*` variable.
 
-The interface supports owner selection, open/closed holdings, fee-aware realized and unrealized P/L, MYR equity/cash estimates, cash and dividend entries, corrections and audit history, bulk entry preview and import, manual quote fallback, and history export. Research tools are preserved in source for Phase 3 reconnection.
+## Project Structure
 
-The redesigned dashboard uses a compact dark layout with an allocation donut and interactive profit/loss bars. Allocation converts all values to MYR before calculating percentages, groups matching stocks across owners, and excludes closed positions. If a current price is missing, the default view is explicitly Cost; choosing Value leaves incomplete allocation unavailable. Profit bars may show individually priced stocks while flagging unpriced ones. Both chart types use current FX for their MYR equivalents. Stock colors remain consistent across owner filters. Optional transaction fields are under More; data-quality notes are collapsed.
+```text
+src/
+├── App.jsx              # Navigation, owner selection and portfolio views
+├── api.js               # API requests and session handling
+├── components/          # Charts, research, editors and reconciliation
+├── lib/                 # Display helpers, import/export and chart data
+└── pages/               # Sign-in and earlier page components
+docs/screenshots/        # README demo captures
+vercel.json              # Production routing and security headers
+```
 
-`npm test` checks bulk parsing, export safety, owner filtering and unavailable valuations. `npm run build` produces the Vite bundle. Browser checks covered desktop and mobile layouts, login, bulk preview and correction save/recalculation. The demo login is documented in the backend guide and never accesses real records.
+## Checks & Deployment
+
+```bash
+npm test
+npm run build
+```
+
+GitHub Actions runs tests and a production build. Vercel deploys `main`, builds with `npm run build` and serves `dist`. See the [deployment guide](https://github.com/Jxjx426/investment-advisor-backend/blob/main/DEPLOYMENT.md).
+
+Prices can be delayed or unavailable, and Bursa coverage depends on the provider plan. Missing historical exchange records remain estimates. AI summaries describe headlines and are not investment advice.
