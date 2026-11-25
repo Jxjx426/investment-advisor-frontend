@@ -121,6 +121,11 @@ export function summarize(data, owner) {
   const contributions = accounts.some((a) => a.contributions_myr == null)
     ? null
     : accounts.reduce((s, a) => s + Number(a.contributions_myr), 0);
+  const unpriced = [...new Map(positions
+    .filter((p) => Number(p.quantity) > 0 && p.current_value == null)
+    .map((p) => [`${p.market}:${p.symbol}`, p])).values()];
+  const missingFx = fx === null && (totals.USD.cash !== 0 ||
+    positions.some((p) => p.currency === "USD" && Number(p.quantity) > 0));
   return {
     positions,
     accounts,
@@ -129,19 +134,13 @@ export function summarize(data, owner) {
     cash,
     value,
     contributions,
+    unpriced,
+    missingFx,
     equity: cash == null || value == null ? null : cash + value,
     estimated:
       accounts.some((account) => account.cash_estimated) ||
       (data.phase !== 2 && totals.USD.cash !== 0),
-    incomplete:
-      positions.some(
-        (p) => Number(p.quantity) > 0 && p.quote.status === "unavailable",
-      ) ||
-      ((totals.USD.cash !== 0 ||
-        positions.some(
-          (p) => p.currency === "USD" && Number(p.quantity) > 0,
-        )) &&
-        fx === null),
+    incomplete: unpriced.length > 0 || missingFx,
     stale:
       positions.some(
         (p) =>

@@ -318,13 +318,31 @@ export default function App() {
               )}
             {tab === "home" && (
               <>
+                {(summary.unpriced.length > 0 || summary.missingFx) && (
+                  <div className="missing-prices" role="status">
+                    {summary.unpriced.length > 0 && <>
+                      <span>Prices needed</span>
+                      {summary.unpriced.map((position) => (
+                        <button key={`${position.market}:${position.symbol}`}
+                          aria-label={`Set price for ${position.symbol}`}
+                          onClick={() => setManualPrice(position)}>
+                          {position.symbol} <Icon name="edit" size={11} />
+                        </button>
+                      ))}
+                    </>}
+                    {summary.missingFx && <span>USD/MYR unavailable</span>}
+                  </div>
+                )}
                 <section
                   className="summary-strip"
                   aria-label="Portfolio totals"
                 >
                   <div className="summary-total">
-                    <span>Total{summary.estimated ? " ≈" : ""}</span>
-                    <strong>{money(summary.equity)}</strong>
+                    <span>Total{summary.estimated || summary.stale ? " ≈" : ""}</span>
+                    <strong>{summary.equity != null ? money(summary.equity) :
+                      summary.unpriced.length > 0 ? (
+                        <button className="missing-value" onClick={() => setManualPrice(summary.unpriced[0])}>Set price</button>
+                      ) : <span className="missing-value">FX unavailable</span>}</strong>
                   </div>
                   <div>
                     <span>Cash{summary.estimated ? " ≈" : ""}</span>
@@ -339,11 +357,12 @@ export default function App() {
                     />
                   </div>
                   <div>
-                    <span>Unrealized P/L</span>
+                    <span>Unrealized P/L{summary.stale ? " ≈" : ""}</span>
                     <NativeValue
                       totals={summary.totals}
                       currencies={currencies}
                       field="unrealized"
+                      onMissing={(currency) => setManualPrice(summary.unpriced.find((p) => p.currency === currency))}
                     />
                   </div>
                 </section>
@@ -473,7 +492,7 @@ export default function App() {
                                           position.quote.price,
                                           position.currency,
                                         )}{" "}
-                                        / share
+                                        / share{position.quote.source === "Yahoo Finance (delayed)" ? " · Delayed" : ""}
                                       </small>
                                     ) : (
                                       <button
@@ -497,7 +516,9 @@ export default function App() {
                                       : position.unrealized_pl,
                                   )}
                                 >
-                                  {money(
+                                  {!closed && position.unrealized_pl == null ? (
+                                    <span className="missing-value">Price needed</span>
+                                  ) : money(
                                     closed
                                       ? position.realized
                                       : position.unrealized_pl,
@@ -787,12 +808,15 @@ export default function App() {
     </div>
   );
 }
-function NativeValue({ totals, currencies, field }) {
+function NativeValue({ totals, currencies, field, onMissing }) {
   return (
     <div className="native-values">
       {currencies.map((currency) => (
         <strong key={currency} className={tone(totals[currency][field])}>
-          {money(totals[currency][field], currency)}
+          {totals[currency][field] == null && onMissing ? (
+            <button className="missing-value" aria-label={`Set missing ${currency} price`}
+              onClick={() => onMissing(currency)}>Set price</button>
+          ) : money(totals[currency][field], currency)}
         </strong>
       ))}
     </div>

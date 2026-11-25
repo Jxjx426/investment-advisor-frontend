@@ -40,7 +40,7 @@ flowchart LR
     User[Browser] --> UI["React + Recharts<br/>Vercel"]
     UI -->|"/api · JWT"| API["Express API<br/>Render"]
     API --> DB[("PostgreSQL<br/>Supabase")]
-    API --> Market["Finnhub + Twelve Data"]
+    API --> Market["Finnhub / Twelve Data / Yahoo Finance"]
     API --> AI[Google Gemini]
 ```
 
@@ -93,4 +93,4 @@ npm run build
 
 GitHub Actions runs tests and a production build. Vercel deploys `main`, builds with `npm run build` and serves `dist`. See the [deployment guide](https://github.com/Jxjx426/investment-advisor-backend/blob/main/DEPLOYMENT.md).
 
-Prices can be delayed or unavailable, and Bursa coverage depends on the provider plan. Missing historical exchange records remain estimates. AI summaries describe headlines and are not investment advice.
+Prices can be delayed or unavailable. Bursa quotes and USD/MYR use a delayed Yahoo Finance fallback when the primary source fails; remaining unpriced holdings appear under **Prices needed** with direct price-entry buttons. Bursa research/history still depends on the provider plan. Missing historical exchange records remain estimates. AI summaries describe headlines and are not investment advice.

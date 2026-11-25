@@ -102,3 +102,27 @@ test("combined totals keep unknown prices unknown and estimate cash at current F
   assert.equal(result.estimated, true);
   assert.equal(summarize(data, "father").equity, 0);
 });
+
+test("Bursa quote recovery restores total and native P/L without changing cash or the other owner", () => {
+  const missing = { owner_id: 1, market: "MY", symbol: "1155", currency: "MYR", quantity: "200", cost: "2002", current_value: null, quote: { status: "unavailable" } };
+  const data = {
+    phase: 2, owners, positions: [missing,
+      { ...missing, owner_id: 2, symbol: "0097", quantity: "100", current_value: "1000", cost: "900", quote: {status:"available"} },
+      { owner_id: 1, market: "US", symbol: "AAPL", currency: "USD", quantity: "1", cost: "100", current_value: "120", quote: {status:"available"} }],
+    accounts: [{owner_id:1,currency:"MYR",balance:"998",contributions:"3000",contributions_myr:"3000"}, {owner_id:1,currency:"USD",balance:"-100",contributions:"0",contributions_myr:"0"}],
+    transactions: [], fx: {price:"4.1",status:"available"},
+  };
+  const before = summarize(data,"mine");
+  assert.equal(before.equity,null); assert.equal(before.totals.MYR.unrealized,null);
+  assert.deepEqual(before.unpriced.map(p=>p.symbol),["1155"]); assert.equal(before.missingFx,false);
+  data.positions[0] = {...missing,current_value:"2020",quote:{status:"stale",source:"Yahoo Finance (delayed)"}};
+  const after = summarize(data,"mine");
+  assert.equal(after.totals.MYR.unrealized,18); assert.equal(after.totals.USD.unrealized,20);
+  assert.equal(after.equity,3100); assert.equal(after.cash,before.cash);
+  assert.equal(after.incomplete,false); assert.equal(after.stale,true); assert.deepEqual(after.unpriced,[]);
+  assert.equal(summarize(data,"father").equity,1000);
+  data.fx=null;
+  const noFx=summarize(data,"mine");
+  assert.equal(noFx.equity,null); assert.equal(noFx.missingFx,true);
+  assert.equal(noFx.totals.MYR.unrealized,18); assert.equal(noFx.totals.USD.unrealized,20);
+});

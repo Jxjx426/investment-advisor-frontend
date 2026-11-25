@@ -1499,6 +1499,36 @@ label {
 .mobile-cost {
   display: none;
 }
+.missing-prices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  color: #c3a87e;
+  font-size: 12px;
+}
+.missing-prices button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 9px;
+  color: #dfc49a;
+  border-color: #574b39;
+  background: #28251f;
+}
+.missing-value {
+  font-size: 12px;
+  letter-spacing: normal;
+  color: #c3a87e;
+}
+button.missing-value {
+  min-height: 30px;
+  padding: 4px 8px;
+  background: transparent;
+  border-color: #574b39;
+}
 @media (max-width: 520px) {
   .holdings-table {
     min-width: 0;
