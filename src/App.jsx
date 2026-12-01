@@ -14,7 +14,6 @@ import {
   money,
   shares,
   summarize,
-  STOCK_KINDS,
   visibleLegs,
 } from "./lib/tracker";
 import { stockColors } from "./lib/charts";
@@ -27,8 +26,7 @@ const Research = lazy(() => import("./components/Research"));
 
 const tabs = [
   ["home", "Home"],
-  ["trades", "Trades"],
-  ["cash", "Money"],
+  ["history", "History"],
   ["research", "Research"],
 ];
 const tone = (value) =>
@@ -139,11 +137,6 @@ export default function App() {
     ) || [];
   const records =
     summary?.transactions
-      .filter((row) =>
-        tab === "cash"
-          ? !["SPLIT", "OPENING_POSITION"].includes(row.kind)
-          : STOCK_KINDS.includes(row.kind),
-      )
       .filter(
         (row) =>
           !filter ||
@@ -172,7 +165,7 @@ export default function App() {
                 setFilter("");
               }}
             >
-              <Icon name={key} />
+              <Icon name={key === "history" ? "history" : key} />
               <span>{label}</span>
             </button>
           ))}
@@ -219,7 +212,7 @@ export default function App() {
               className="primary"
               disabled={!data}
               onClick={() =>
-                setEditor({ kind: tab === "cash" ? "DEPOSIT" : "BUY" })
+                setEditor({ kind: tab === "history" ? "DEPOSIT" : "BUY" })
               }
             >
               <Icon name="add" />
@@ -227,7 +220,7 @@ export default function App() {
             </button>
           </div>}
         </div>
-        {tab !== "home" && !(tab === "cash" && cashView === "reconcile") && (
+        {tab !== "home" && !(tab === "history" && cashView === "reconcile") && (
           <OwnerSwitch owner={owner} onChange={setOwner} />
         )}
         {error && (
@@ -454,10 +447,10 @@ export default function App() {
                 </section>
               </>
             )}
-            {tab === "cash" && (
-              <div className="cash-subnav" role="group" aria-label="Money view">
+            {tab === "history" && (
+              <div className="cash-subnav" role="group" aria-label="History view">
                 {[
-                  ["ledger", "History"],
+                  ["ledger", "Entries"],
                   ["reconcile", "Check Moomoo"],
                 ].map(([key, label]) => (
                   <button
@@ -470,11 +463,10 @@ export default function App() {
                 ))}
               </div>
             )}
-            {tab === "cash" && cashView === "reconcile" && <Reconciliation />}
-            {(tab === "trades" ||
-              (tab === "cash" && cashView === "ledger")) && (
+            {tab === "history" && cashView === "reconcile" && <Reconciliation />}
+            {tab === "history" && cashView === "ledger" && (
               <>
-                {tab === "cash" && <CashDetails data={data} owner={owner} />}
+                <CashDetails data={data} owner={owner} />
                 <section className="records-panel">
                   <div className="records-toolbar">
                     <input
@@ -505,10 +497,8 @@ export default function App() {
                         <thead>
                           <tr>
                             <th>Date</th>
-                            <th>{tab === "cash" ? "What happened" : "Stock"}</th>
-                            {tab === "trades" && <th>Shares × price</th>}
+                            <th>What happened</th>
                             <th>Money in / out</th>
-                            {tab === "trades" && <th>Gain / loss</th>}
                             <th>
                               <span className="sr-only">Actions</span>
                             </th>
@@ -527,35 +517,21 @@ export default function App() {
                               </td>
                               <td>
                                 <strong>
-                                  {tab === "cash"
-                                    ? kinds[row.kind]
-                                    : row.symbol}
+                                  {kinds[row.kind]}
                                 </strong>
                                 <small>
-                                  {tab === "cash"
-                                    ? row.kind === "TRANSFER"
-                                      ? `${ownerLabel(data.owners, row.owner_id)} → ${ownerLabel(data.owners, row.counterparty_owner_id)}`
-                                      : row.kind === "FX"
-                                        ? `${row.currency} → ${row.target_currency}`
-                                        : row.symbol || row.currency
-                                    : kinds[row.kind]}
+                                  {["BUY", "SELL"].includes(row.kind) ?
+                                    <>{row.symbol} · {shares(row.quantity)} × {money(row.price, row.currency)}</> :
+                                    row.kind === "SPLIT" ?
+                                      <>{row.symbol} · {shares(row.split_from)} : {shares(row.split_to)}</> :
+                                    row.kind === "OPENING_POSITION" ?
+                                      <>{row.symbol} · {shares(row.quantity)} shares · {money(row.amount, row.currency)} paid</> :
+                                    row.kind === "TRANSFER" ?
+                                      <>{ownerLabel(data.owners, row.owner_id)} → {ownerLabel(data.owners, row.counterparty_owner_id)}</> :
+                                    row.kind === "FX" ? <>{row.currency} → {row.target_currency}</> :
+                                    row.symbol || row.currency}
                                 </small>
                               </td>
-                              {tab === "trades" && (
-                                <td>
-                                  {row.kind === "SPLIT" ? (
-                                    `${shares(row.split_from)} : ${shares(row.split_to)}`
-                                  ) : row.kind === "OPENING_POSITION" ? (
-                                    `${shares(row.quantity)} · ${money(row.amount, row.currency)} cost`
-                                  ) : (
-                                    <>
-                                      {shares(row.quantity)} ×{" "}
-                                      {money(row.price, row.currency)}
-                                    </>
-                                  )}
-                                  <small>{row.currency}</small>
-                                </td>
-                              )}
                               <td className={tone(row.cash_change)}>
                                 <CashLegValue
                                   row={row}
@@ -567,10 +543,8 @@ export default function App() {
                                         )?.id
                                   }
                                 />
+                                {row.kind === "SELL" && <small className={tone(row.realized_pl)}>Gain / loss {money(row.realized_pl, row.currency)}</small>}
                               </td>
-                              {tab === "trades" && <td className={tone(row.realized_pl)}>
-                                {row.kind === "SELL" ? money(row.realized_pl, row.currency) : <span className="muted-label">Not a sale</span>}
-                              </td>}
                               <td>
                                 <div className="row-actions">
                                   <button
@@ -600,7 +574,7 @@ export default function App() {
                     <Empty
                       label={filter ? "No results" : "No transactions"}
                       onAdd={() =>
-                        setEditor({ kind: tab === "cash" ? "DEPOSIT" : "BUY" })
+                        setEditor({ kind: tab === "history" ? "DEPOSIT" : "BUY" })
                       }
                       onImport={() => setBulk(true)}
                     />
@@ -661,7 +635,7 @@ function CashLegValue({ row, ownerId, balance = false }) {
       ))}
     </div>
   ) : (
-    "—"
+    <span className="muted-label">No money moved</span>
   );
 }
 function Empty({ label, onAdd, onImport }) {

@@ -30,7 +30,7 @@ Review trades, correct records, inspect audit history, or import and export tran
 - **My money:** plain-language earnings, unsold-share gains/losses and the amount of Dad’s cash used. Share prices change investment results, not the amount borrowed.
 - **Stocks:** allocation donut, gain/loss bars, sold-stock history and independent owner views.
 - **Transactions:** buys, sells, dividends, fees, taxes, currency exchanges, owner transfers, splits and opening balances.
-- **Money:** all money in/out, including share trades; an optional cash calculation and a **Check Moomoo** comparison.
+- **History:** one page for buys, sells, dividends and every money movement, with share details, sale gains/losses, import/export, cash calculation and **Check Moomoo**.
 - **Research:** daily price charts, headlines, keyword-based headline tone and on-demand Gemini summaries.
 - **Records:** reviewed CSV/TSV/JSON imports, CSV exports, account records download and correction history.
 
