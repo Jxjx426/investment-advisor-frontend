@@ -5,6 +5,8 @@ import TransactionEditor from "./components/TransactionEditor";
 import BulkEntry from "./components/BulkEntry";
 import ManualPrice from "./components/ManualPrice";
 import Reconciliation from "./components/Reconciliation";
+import MoneySummary from "./components/MoneySummary";
+import CashDetails from "./components/CashDetails";
 import Icon from "./components/Icon";
 import {
   exportHistory,
@@ -26,7 +28,7 @@ const Research = lazy(() => import("./components/Research"));
 const tabs = [
   ["home", "Home"],
   ["trades", "Trades"],
-  ["cash", "Cash"],
+  ["cash", "Money"],
   ["research", "Research"],
 ];
 const tone = (value) =>
@@ -131,12 +133,6 @@ export default function App() {
   if (!loggedIn) return <LoginPage onLoginSuccess={() => setLoggedIn(true)} />;
   const summary = data ? summarize(data, owner) : null;
   const colors = stockColors(data?.positions || []);
-  const currencies = summary
-    ? ["MYR", "USD"].filter((currency) =>
-        summary.accounts.some((account) => account.currency === currency),
-      )
-    : ["MYR"];
-  if (!currencies.length) currencies.push("MYR");
   const positions =
     summary?.positions.filter(
       (position) => showClosed || Number(position.quantity) > 0,
@@ -145,7 +141,7 @@ export default function App() {
     summary?.transactions
       .filter((row) =>
         tab === "cash"
-          ? !STOCK_KINDS.includes(row.kind)
+          ? !["SPLIT", "OPENING_POSITION"].includes(row.kind)
           : STOCK_KINDS.includes(row.kind),
       )
       .filter(
@@ -156,11 +152,6 @@ export default function App() {
             .includes(filter.toLowerCase()),
       )
       .toReversed() || [];
-  const quoteCount =
-    summary?.positions.filter(
-      (position) =>
-        Number(position.quantity) > 0 && position.quote.status !== "available",
-    ).length || 0;
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -211,7 +202,7 @@ export default function App() {
         <div className="page-heading">
           <h1>
             {tab === "home"
-              ? "Overview"
+              ? "My money"
               : tabs.find((item) => item[0] === tab)?.[1]}
           </h1>
           {tab !== "research" && <div className="heading-actions">
@@ -236,22 +227,8 @@ export default function App() {
             </button>
           </div>}
         </div>
-        {!(tab === "cash" && cashView === "reconcile") && (
-          <div className="owner-switch" role="group" aria-label="Portfolio">
-            {[
-              ["mine", "Mine"],
-              ["father", "Dad"],
-              ["combined", "All"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                aria-pressed={owner === key}
-                onClick={() => setOwner(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        {tab !== "home" && !(tab === "cash" && cashView === "reconcile") && (
+          <OwnerSwitch owner={owner} onChange={setOwner} />
         )}
         {error && (
           <div className="notice error" role="alert">
@@ -266,58 +243,13 @@ export default function App() {
         )}
         {data && (
           <>
-            {tab !== "research" && !(tab === "cash" && cashView === "reconcile") &&
-              (summary.estimated ||
-                summary.incomplete ||
-                summary.stale ||
-                data.legacy_holdings_count > 0 ||
-                data.funding_snapshots?.length > 0) && (
-                <details className="data-status">
-                  <summary>
-                    {[
-                      summary.estimated ? "Estimated MYR" : "",
-                      quoteCount > 0
-                        ? `${quoteCount} price${quoteCount > 1 ? "s" : ""} to review`
-                        : summary.incomplete
-                          ? "Pricing unavailable"
-                          : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "Details"}
-                  </summary>
-                  <div>
-                    {data.funding_snapshots?.length > 0 && (
-                      <p>Capital totals supplied; deposit dates unknown.</p>
-                    )}
-                    {summary.estimated && (
-                      <p>
-                        Cash uses current FX. Historical exchanges are missing.
-                      </p>
-                    )}
-                    {data.fx?.price && (
-                      <p>
-                        USD 1 = {money(data.fx.price)} · {data.fx.status}
-                      </p>
-                    )}
-                    {summary.incomplete && (
-                      <p>
-                        Missing quotes or FX keep affected totals unavailable.
-                      </p>
-                    )}
-                    {quoteCount > 0 && (
-                      <p>Manual / stale prices are marked in Holdings.</p>
-                    )}
-                    {data.legacy_holdings_count > 0 && (
-                      <p>
-                        {data.legacy_holdings_count} old holdings need
-                        transaction entry.
-                      </p>
-                    )}
-                  </div>
-                </details>
-              )}
             {tab === "home" && (
               <>
+                <MoneySummary data={data} onPrice={setManualPrice} />
+                <div className="stock-section-heading">
+                  <h2>{owner === "mine" ? "My stocks" : owner === "father" ? "Dad’s stocks" : "All stocks"}</h2>
+                  <OwnerSwitch owner={owner} onChange={setOwner} label="Stock owner" />
+                </div>
                 {(summary.unpriced.length > 0 || summary.missingFx) && (
                   <div className="missing-prices" role="status">
                     {summary.unpriced.length > 0 && <>
@@ -330,42 +262,9 @@ export default function App() {
                         </button>
                       ))}
                     </>}
-                    {summary.missingFx && <span>USD/MYR unavailable</span>}
+                    {summary.missingFx && <span>Exchange rate needed</span>}
                   </div>
                 )}
-                <section
-                  className="summary-strip"
-                  aria-label="Portfolio totals"
-                >
-                  <div className="summary-total">
-                    <span>Total{summary.estimated || summary.stale ? " ≈" : ""}</span>
-                    <strong>{summary.equity != null ? money(summary.equity) :
-                      summary.unpriced.length > 0 ? (
-                        <button className="missing-value" onClick={() => setManualPrice(summary.unpriced[0])}>Set price</button>
-                      ) : <span className="missing-value">FX unavailable</span>}</strong>
-                  </div>
-                  <div>
-                    <span>Cash{summary.estimated ? " ≈" : ""}</span>
-                    <strong>{money(summary.cash)}</strong>
-                  </div>
-                  <div>
-                    <span>Realized P/L</span>
-                    <NativeValue
-                      totals={summary.totals}
-                      currencies={currencies}
-                      field="realized"
-                    />
-                  </div>
-                  <div>
-                    <span>Unrealized P/L{summary.stale ? " ≈" : ""}</span>
-                    <NativeValue
-                      totals={summary.totals}
-                      currencies={currencies}
-                      field="unrealized"
-                      onMissing={(currency) => setManualPrice(summary.unpriced.find((p) => p.currency === currency))}
-                    />
-                  </div>
-                </section>
                 <Suspense
                   fallback={<div className="chart-empty">Loading charts…</div>}
                 >
@@ -396,7 +295,7 @@ export default function App() {
                 <section className="holdings-panel">
                   <div className="panel-heading">
                     <h2>
-                      Holdings <span className="count">{positions.length}</span>
+                      Stocks <span className="count">{positions.length}</span>
                     </h2>
                     <label className="checkbox">
                       <input
@@ -406,7 +305,7 @@ export default function App() {
                           setShowClosed(event.target.checked)
                         }
                       />
-                      Closed
+                      Include sold stocks
                     </label>
                   </div>
                   {positions.length ? (
@@ -416,9 +315,9 @@ export default function App() {
                           <tr>
                             <th>Stock</th>
                             <th>Shares</th>
-                            <th>Avg. cost</th>
-                            <th>Value</th>
-                            <th>P/L</th>
+                            <th>Paid / share</th>
+                            <th>Worth now</th>
+                            <th>Gain / loss</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -556,10 +455,10 @@ export default function App() {
               </>
             )}
             {tab === "cash" && (
-              <div className="cash-subnav" role="group" aria-label="Cash view">
+              <div className="cash-subnav" role="group" aria-label="Money view">
                 {[
-                  ["ledger", "Ledger"],
-                  ["reconcile", "Reconcile"],
+                  ["ledger", "History"],
+                  ["reconcile", "Check Moomoo"],
                 ].map(([key, label]) => (
                   <button
                     key={key}
@@ -575,53 +474,7 @@ export default function App() {
             {(tab === "trades" ||
               (tab === "cash" && cashView === "ledger")) && (
               <>
-                {tab === "cash" && (
-                  <div className="cash-grid">
-                    {["MYR", "USD"].map((currency) => (
-                      <section key={currency} className="cash-panel">
-                        <h2>{currency}</h2>
-                        <strong className="cash-value">
-                          {money(summary.totals[currency].cash, currency)}
-                        </strong>
-                        <dl>
-                          <div>
-                            <dt>Contributions</dt>
-                            <dd>
-                              {money(
-                                summary.totals[currency].contributions,
-                                currency,
-                              )}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Dividends</dt>
-                            <dd>
-                              {money(
-                                summary.totals[currency].dividends,
-                                currency,
-                              )}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Transfers</dt>
-                            <dd>
-                              {money(
-                                summary.totals[currency].transfers,
-                                currency,
-                              )}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Tax paid</dt>
-                            <dd>
-                              {money(summary.totals[currency].taxes, currency)}
-                            </dd>
-                          </div>
-                        </dl>
-                      </section>
-                    ))}
-                  </div>
-                )}
+                {tab === "cash" && <CashDetails data={data} owner={owner} />}
                 <section className="records-panel">
                   <div className="records-toolbar">
                     <input
@@ -652,10 +505,10 @@ export default function App() {
                         <thead>
                           <tr>
                             <th>Date</th>
-                            <th>{tab === "cash" ? "Type" : "Stock"}</th>
+                            <th>{tab === "cash" ? "What happened" : "Stock"}</th>
                             {tab === "trades" && <th>Shares × price</th>}
-                            <th>Cash change</th>
-                            <th>{tab === "cash" ? "Balance" : "P/L"}</th>
+                            <th>Money in / out</th>
+                            {tab === "trades" && <th>Gain / loss</th>}
                             <th>
                               <span className="sr-only">Actions</span>
                             </th>
@@ -715,27 +568,9 @@ export default function App() {
                                   }
                                 />
                               </td>
-                              <td
-                                className={
-                                  tab === "cash" ? "" : tone(row.realized_pl)
-                                }
-                              >
-                                {tab === "cash" ? (
-                                  <CashLegValue
-                                    row={row}
-                                    ownerId={
-                                      owner === "combined"
-                                        ? null
-                                        : data.owners.find(
-                                            (item) => item.owner_key === owner,
-                                          )?.id
-                                    }
-                                    balance
-                                  />
-                                ) : (
-                                  money(row.realized_pl, row.currency)
-                                )}
-                              </td>
+                              {tab === "trades" && <td className={tone(row.realized_pl)}>
+                                {row.kind === "SELL" ? money(row.realized_pl, row.currency) : <span className="muted-label">Not a sale</span>}
+                              </td>}
                               <td>
                                 <div className="row-actions">
                                   <button
@@ -808,19 +643,12 @@ export default function App() {
     </div>
   );
 }
-function NativeValue({ totals, currencies, field, onMissing }) {
-  return (
-    <div className="native-values">
-      {currencies.map((currency) => (
-        <strong key={currency} className={tone(totals[currency][field])}>
-          {totals[currency][field] == null && onMissing ? (
-            <button className="missing-value" aria-label={`Set missing ${currency} price`}
-              onClick={() => onMissing(currency)}>Set price</button>
-          ) : money(totals[currency][field], currency)}
-        </strong>
-      ))}
-    </div>
-  );
+function OwnerSwitch({ owner, onChange, label = "Whose records" }) {
+  return <div className="owner-switch" role="group" aria-label={label}>
+    {[["mine", "Mine"], ["father", "Dad"], ["combined", "All"]].map(([key, text]) => (
+      <button key={key} aria-pressed={owner === key} onClick={() => onChange(key)}>{text}</button>
+    ))}
+  </div>;
 }
 function CashLegValue({ row, ownerId, balance = false }) {
   const legs = visibleLegs(row, ownerId);

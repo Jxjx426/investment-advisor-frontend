@@ -17,11 +17,11 @@ export default function ProfitChart({ positions, fx, kind, onKindChange }) {
   return (
     <section className="chart-panel" aria-label="Profit and loss chart">
       <div className="panel-heading">
-        <h2>Profit / loss</h2>
+        <h2>Gain / loss by stock</h2>
         <div className="mini-switch" aria-label="Profit type">
           {[
-            ["unrealized", "Open"],
-            ["realized", "Realized"],
+            ["unrealized", "Unsold"],
+            ["realized", "Sold"],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -99,19 +99,19 @@ export default function ProfitChart({ positions, fx, kind, onKindChange }) {
             </ResponsiveContainer>
           </div>
           <small className="chart-unit">
-            MYR · current FX
+            RM · USD converted
             {chart.missing > 0 ? ` · ${chart.missing} unpriced` : ""}
           </small>
         </>
       ) : (
         <div className="chart-empty">
           {chart.fxMissing
-            ? "USD/MYR unavailable"
+            ? "Exchange rate needed"
             : chart.missing
               ? `${chart.missing} missing price${chart.missing > 1 ? "s" : ""}`
               : kind === "realized"
-                ? "No realized P/L"
-                : "No holdings"}
+                ? "No gain or loss from sales"
+                : "No stocks yet"}
         </div>
       )}
     </section>

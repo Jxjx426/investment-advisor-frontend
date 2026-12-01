@@ -13,11 +13,11 @@ export default function AllocationChart({
   return (
     <section className="chart-panel" aria-label="Portfolio allocation">
       <div className="panel-heading">
-        <h2>Allocation</h2>
+        <h2>Money in each stock</h2>
         <div className="mini-switch" aria-label="Allocation basis">
           {[
-            ["value", "Value"],
-            ["cost", "Cost"],
+            ["value", "Worth now"],
+            ["cost", "Paid"],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -94,14 +94,14 @@ export default function AllocationChart({
       ) : (
         <div className="chart-empty">
           {chart.fxMissing
-            ? "USD/MYR unavailable"
+            ? "Exchange rate needed"
             : chart.missing
               ? `${chart.missing} missing price${chart.missing > 1 ? "s" : ""}`
-              : "No holdings"}
+              : "No stocks yet"}
         </div>
       )}
       {basis === "cost" && chart.items.length > 0 && (
-        <small className="chart-unit">Cost · MYR at current FX</small>
+        <small className="chart-unit">Money paid · USD converted to RM</small>
       )}
     </section>
   );

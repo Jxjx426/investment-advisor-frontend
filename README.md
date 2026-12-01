@@ -8,9 +8,9 @@
 
 ### Your portfolio, at a glance
 
-Switch between Mine, Dad and All to see holdings, allocation and fee-aware profit/loss.
+Three personal figures show earnings from sales and dividends, gains/losses on unsold shares, and Dad’s cash used. Switch Mine/Dad/All below them to explore each person’s stocks.
 
-![Investment Tracker demo dashboard with portfolio totals, an allocation donut and profit/loss chart](docs/screenshots/dashboard.jpg)
+![Investment Tracker demo dashboard showing earned money, unsold-share losses and Dad’s cash used](docs/screenshots/dashboard.jpg)
 
 <details>
 <summary>Explore transaction management</summary>
@@ -27,9 +27,10 @@ Review trades, correct records, inspect audit history, or import and export tran
 
 ## Key Features
 
-- **Portfolio:** allocation donut, profit/loss bars, open and closed holdings, and independent owner views.
+- **My money:** plain-language earnings, unsold-share gains/losses and the amount of Dad’s cash used. Share prices change investment results, not the amount borrowed.
+- **Stocks:** allocation donut, gain/loss bars, sold-stock history and independent owner views.
 - **Transactions:** buys, sells, dividends, fees, taxes, currency exchanges, owner transfers, splits and opening balances.
-- **Cash:** separate MYR/USD ledgers and manual reconciliation against brokerage balances.
+- **Money:** all money in/out, including share trades; an optional cash calculation and a **Check Moomoo** comparison.
 - **Research:** daily price charts, headlines, keyword-based headline tone and on-demand Gemini summaries.
 - **Records:** reviewed CSV/TSV/JSON imports, CSV exports, account records download and correction history.
 
@@ -78,7 +79,7 @@ src/
 ├── App.jsx              # Navigation, owner selection and portfolio views
 ├── api.js               # API requests and session handling
 ├── components/          # Charts, research, editors and reconciliation
-├── lib/                 # Display helpers, import/export and chart data
+├── lib/                 # Personal money calculations, import/export and chart data
 └── pages/               # Sign-in and earlier page components
 docs/screenshots/        # README demo captures
 vercel.json              # Production routing and security headers
@@ -92,5 +93,7 @@ npm run build
 ```
 
 GitHub Actions runs tests and a production build. Vercel deploys `main`, builds with `npm run build` and serves `dist`. See the [deployment guide](https://github.com/Jxjx426/investment-advisor-backend/blob/main/DEPLOYMENT.md).
+
+Dad’s cash used is the shortfall in the signed-in account’s **Mine** cash balance after combining MYR and USD. Sales, dividends and new money reduce it; unsold gains/losses do not. It is an estimate when funding or exchange history is incomplete.
 
 Prices can be delayed or unavailable. Bursa quotes and USD/MYR use a delayed Yahoo Finance fallback when the primary source fails; remaining unpriced holdings appear under **Prices needed** with direct price-entry buttons. Bursa research/history still depends on the provider plan. Missing historical exchange records remain estimates. AI summaries describe headlines and are not investment advice.

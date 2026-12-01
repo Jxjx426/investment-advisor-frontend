@@ -1,0 +1,39 @@
+.personal-money { margin: 26px 0 30px; }
+.money-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.money-card { position: relative; padding: 26px 25px 23px; border: 1px solid #30394b; border-radius: 16px; background: linear-gradient(145deg, #202a3c, #181f2b); overflow: hidden; }
+.money-card-dad { background: linear-gradient(145deg, #302b25, #211f20); border-color: #514537; }
+.money-card-label { color: #c0ccdf; font-size: 13px; }
+.money-card-amount { margin-top: 19px; font-size: clamp(26px, 2.7vw, 38px); font-weight: 550; letter-spacing: -1.1px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.money-card-amount small { display: block; font-size: 10px; font-weight: 400; letter-spacing: .1px; margin-bottom: 5px; color: #95a3ba; }
+.money-card p { margin: 15px 0 0; font-size: 11px; line-height: 1.6; color: #93a0b6; }
+.dad-amount { color: #e6bd83; }
+.holding-direction { display: flex; align-items: center; gap: 6px; position: absolute; right: 19px; top: 22px; font-size: 10px; color: #93a0b6; }
+.money-explanation, .cash-calculation { margin-top: 16px; color: #93a0b6; font-size: 11px; }
+.money-explanation summary, .cash-calculation summary { cursor: pointer; width: fit-content; padding-block: 6px; }
+.money-explanation > div { border: 1px solid #2a3343; border-radius: 10px; padding: 14px 18px; margin-top: 8px; background: #171d28; }
+.money-explanation p { line-height: 1.8; margin: 6px 0; }
+.money-explanation dl, .cash-calculation-total { display: flex; justify-content: space-between; gap: 15px; padding-top: 12px; margin-top: 12px; border-top: 1px solid #30394b; }
+.money-explanation dd { font-weight: 600; }
+.stock-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 18px; }
+.stock-section-heading h2 { font-size: 16px; font-weight: 500; }
+.stock-section-heading .owner-switch { margin: 0; }
+.money-page-caption { margin: 20px 0 15px; font-size: 12px; color: #93a0b6; }
+.cash-calculation { margin: 0 0 22px; }
+.cash-calculation .cash-grid { margin-top: 14px; }
+.cash-calculation-total { color: #c7d3e6; font-size: 12px; }
+@media (max-width: 860px) {
+  .money-cards { gap: 12px; }
+  .money-card { padding: 22px 18px; }
+  .money-card-label { font-size: 12px; }
+  .holding-direction { display: none; }
+}
+@media (max-width: 640px) {
+  .money-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .money-card { padding: 22px; }
+  .money-card-amount { margin-top: 12px; font-size: 32px; }
+  .money-card p { margin-top: 9px; }
+  .money-card-amount small { display: inline; margin-right: 6px; }
+  .stock-section-heading { align-items: flex-start; flex-direction: column; }
+  .stock-section-heading .owner-switch { width: 100%; }
+  .stock-section-heading .owner-switch button { flex: 1; }
+}

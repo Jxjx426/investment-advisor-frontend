@@ -122,7 +122,7 @@ export default function Reconciliation() {
               ? "Unsaved"
               : result.version
                 ? "Saved comparison"
-                : "Enter broker balances"}
+                : "Enter the cash and shares shown in Moomoo"}
           </span>
         </div>
         <label>
@@ -138,7 +138,7 @@ export default function Reconciliation() {
           />
         </label>
         <button className="primary" disabled={busy}>
-          {busy ? "Saving…" : "Save & compare"}
+          {busy ? "Saving…" : "Check amounts"}
         </button>
       </div>
       {error && (
@@ -155,11 +155,11 @@ export default function Reconciliation() {
             {comparison.cash_mismatches} cash differences
           </span>
           {comparison.missing > 0 && <span>{comparison.missing} missing</span>}
-          {comparison.estimated && <span>Estimated cash</span>}
+          {comparison.estimated && <span>Cash is estimated</span>}
           {!comparison.share_mismatches &&
             !comparison.cash_mismatches &&
             !comparison.missing &&
-            !comparison.estimated && <span className="positive">Matched</span>}
+            !comparison.estimated && <span className="positive">Matches Moomoo</span>}
         </div>
       )}
       <section className="records-panel reconcile-panel">
@@ -174,7 +174,7 @@ export default function Reconciliation() {
             <thead>
               <tr>
                 <th>Currency</th>
-                <th>Tracker</th>
+                <th>In this app</th>
                 <th>Moomoo</th>
                 <th>Difference</th>
               </tr>
@@ -226,7 +226,7 @@ export default function Reconciliation() {
                 change((old) => ({ ...old, complete: event.target.checked }))
               }
             />
-            All broker holdings listed
+            I listed every stock in Moomoo
           </label>
         </div>
         <div className="table-wrap">
@@ -234,7 +234,7 @@ export default function Reconciliation() {
             <thead>
               <tr>
                 <th>Stock</th>
-                <th>Tracker</th>
+                <th>In this app</th>
                 <th>Moomoo</th>
                 <th>Difference</th>
               </tr>
@@ -371,9 +371,9 @@ export default function Reconciliation() {
             }}
           >
             <Icon name="add" size={14} />
-            Broker stock
+            Add stock
           </button>
-          <span className="muted-label">Difference = Tracker − Moomoo</span>
+          <span className="muted-label">Difference = this app − Moomoo</span>
         </div>
       </section>
     </form>

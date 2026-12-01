@@ -219,11 +219,16 @@ export default function TransactionEditor({
               value={form.kind}
               onChange={(event) => chooseKind(event.target.value)}
             >
-              {Object.entries(kinds).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
+              <optgroup label="Everyday entries">
+                {["BUY", "SELL", "DIVIDEND", "DEPOSIT", "WITHDRAWAL"].map((key) => (
+                  <option key={key} value={key}>{kinds[key]}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Other changes">
+                {Object.entries(kinds).filter(([key]) => !["BUY", "SELL", "DIVIDEND", "DEPOSIT", "WITHDRAWAL"].includes(key)).map(([key, label]) => (
+                  <option key={key} value={key}>{label}</option>
+                ))}
+              </optgroup>
             </select>
           </label>
           <label>
@@ -320,7 +325,7 @@ export default function TransactionEditor({
           ) : (
             <label>
               {form.kind === "DIVIDEND"
-                ? "Gross dividend"
+                ? "Dividend before tax"
                 : exchange
                   ? "Paid"
                   : form.kind === "OPENING_CASH"
@@ -382,7 +387,7 @@ export default function TransactionEditor({
           )}
           {form.kind === "DIVIDEND" && (
             <label>
-              Withholding tax ({form.currency}){numberInput("tax", "0")}
+              Tax taken off ({form.currency}){numberInput("tax", "0")}
             </label>
           )}
           {feeAllowed && (
@@ -407,7 +412,7 @@ export default function TransactionEditor({
             </label>
             {form.currency === "USD" && !exchange && !split && (
               <label>
-                Actual FX
+                Exchange rate used
                 <input
                   type="number"
                   min="0.00000001"

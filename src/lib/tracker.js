@@ -1,14 +1,14 @@
 export const kinds = {
   BUY: "Buy",
   SELL: "Sell",
-  DEPOSIT: "Deposit",
-  WITHDRAWAL: "Withdrawal",
+  DEPOSIT: "Money added",
+  WITHDRAWAL: "Money taken out",
   DIVIDEND: "Dividend",
-  FX: "Exchange",
-  TRANSFER: "Transfer",
+  FX: "Change currency",
+  TRANSFER: "Change money owner",
   SPLIT: "Split",
-  OPENING_CASH: "Opening cash",
-  OPENING_POSITION: "Opening shares",
+  OPENING_CASH: "Starting cash",
+  OPENING_POSITION: "Shares already owned",
   TAX: "Tax",
 };
 export const STOCK_KINDS = ["BUY", "SELL", "SPLIT", "OPENING_POSITION"];
